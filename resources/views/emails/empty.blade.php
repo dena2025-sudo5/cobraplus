@@ -1,0 +1,1 @@
+{{-- Template vazio usado quando o email é enviado pelo EmailService --}}

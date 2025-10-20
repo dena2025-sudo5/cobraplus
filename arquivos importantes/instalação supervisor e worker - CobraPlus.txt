@@ -1,0 +1,158 @@
+Tutorial Atualizado: Supervisor + Workers Laravel
+1️⃣ Instalar o Supervisor
+
+No Ubuntu, execute:
+
+sudo apt update
+sudo apt install supervisor -y
+
+
+Verifique se o serviço está ativo:
+
+sudo systemctl enable supervisor
+sudo systemctl start supervisor
+sudo systemctl status supervisor
+
+
+Você deve ver algo como active (running).
+
+2️⃣ Estrutura dos Workers
+
+Nosso sistema terá 2 workers separados:
+
+Queue Worker (Crítico)
+
+Processa jobs rápidos: notifications, payments, webhooks, default
+
+Timeout: 300s
+
+Jobs não são bloqueados por campanhas longas
+
+Campaign Worker (Isolado)
+
+Processa somente campaigns
+
+Timeout: 300s (ou conforme jobs longos)
+
+Não afeta jobs críticos
+
+3️⃣ Criar os arquivos de configuração do Supervisor
+
+Todos os arquivos ficam em:
+/etc/supervisor/conf.d/
+
+3.1 Queue Worker (Crítico)
+sudo nano /etc/supervisor/conf.d/cobraplus-queue-worker.conf
+
+
+Cole o seguinte:
+
+[program:cobraplus-queue-worker]
+process_name=%(program_name)s_%(process_num)02d
+directory=/www/wwwroot/omnipayhub.com.br/cobraplus
+command=/usr/bin/php /www/wwwroot/omnipayhub.com.br/cobraplus/artisan queue:work --queue=notifications,payments,webhooks,default --sleep=3 --tries=3 --timeout=300 --rest=1
+autostart=true
+autorestart=true
+user=www-data
+numprocs=1
+redirect_stderr=true
+stdout_logfile=/www/wwwroot/omnipayhub.com.br/cobraplus/storage/logs/queue-worker.log
+stopasgroup=true
+killasgroup=true
+stopwaitsecs=310
+environment=HOME="/www/wwwroot/omnipayhub.com.br/cobraplus",APP_ENV=production,APP_DEBUG=true
+
+3.2 Campaign Worker (Isolado)
+sudo nano /etc/supervisor/conf.d/cobraplus-campaign-worker.conf
+
+
+Cole o seguinte:
+
+[program:cobraplus-campaign-worker]
+process_name=%(program_name)s_%(process_num)02d
+directory=/www/wwwroot/omnipayhub.com.br/cobraplus
+command=/usr/bin/php /www/wwwroot/omnipayhub.com.br/cobraplus/artisan queue:work --queue=campaigns --sleep=3 --tries=3 --timeout=300 --rest=1
+autostart=true
+autorestart=true
+user=www-data
+numprocs=1
+redirect_stderr=true
+stdout_logfile=/www/wwwroot/omnipayhub.com.br/cobraplus/storage/logs/campaign-worker.log
+stopasgroup=true
+killasgroup=true
+stopwaitsecs=310
+environment=HOME="/www/wwwroot/omnipayhub.com.br/cobraplus",APP_ENV=production,APP_DEBUG=true
+
+4️⃣ Recarregar e iniciar os workers
+
+Após criar os arquivos:
+
+sudo supervisorctl reread
+sudo supervisorctl update
+sudo supervisorctl start cobraplus-queue-worker
+sudo supervisorctl start cobraplus-campaign-worker
+
+
+Verifique o status:
+
+sudo supervisorctl status
+
+
+Deve aparecer algo como:
+
+cobraplus-queue-worker       RUNNING   pid 12345, uptime 0:01:23
+cobraplus-campaign-worker    RUNNING   pid 12346, uptime 0:00:45
+
+5️⃣ Logs e monitoramento
+
+Queue Worker: /www/wwwroot/omnipayhub.com.br/cobraplus/storage/logs/queue-worker.log
+
+Campaign Worker: /www/wwwroot/omnipayhub.com.br/cobraplus/storage/logs/campaign-worker.log
+
+Use tail -f para acompanhar:
+
+tail -f /www/wwwroot/omnipayhub.com.br/cobraplus/storage/logs/queue-worker.log
+tail -f /www/wwwroot/omnipayhub.com.br/cobraplus/storage/logs/campaign-worker.log
+
+6️⃣ Cron do Laravel (mantém como está)
+* * * * * /usr/bin/php /www/wwwroot/omnipayhub.com.br/cobraplus/artisan schedule:run >> /dev/null 2>&1
+
+
+
+
+
+
+
+
+
+Passo a passo de como fizemos a cron funcionar pelo Nano
+
+Abrir o crontab do usuário www-data:
+
+sudo crontab -u www-data -e
+
+
+Selecionar o editor nano
+
+Quando perguntou “Select an editor. To change later, run 'select-editor'”, escolhemos:
+
+1  /bin/nano
+
+
+Adicionar a linha do Laravel Scheduler no arquivo aberto pelo nano:
+
+* * * * * cd /www/wwwroot/omnipayhub.com.br/cobraplus && /usr/bin/php artisan schedule:run >> /dev/null 2>&1
+
+
+Salvar e sair do nano:
+
+Ctrl+O → Enter (salvar)
+
+Ctrl+X → sair
+
+Verificar se a cron foi adicionada corretamente:
+
+sudo crontab -u www-data -l
+
+
+Deve mostrar a linha que acabamos de adicionar.

@@ -1,0 +1,75 @@
+scheduler:
+
+Nome: laravel-scheduler
+Comando: php artisan schedule:work
+Processos: 1
+
+
+queen worker:
+
+
+Nome: laravel-queue-worker
+Comando: php artisan queue:work database --queue=notifications,webhooks,campaigns,payments,default --tries=3 --timeout=90 --max-time=3600
+Processos: 3
+
+
+
+🧰 Lista completa de comandos úteis do Supervisor
+📦 1. Serviço principal do Supervisor
+# Verificar status geral do serviço
+sudo systemctl status supervisor
+
+# Iniciar o Supervisor
+sudo systemctl start supervisor
+
+# Parar o Supervisor
+sudo systemctl stop supervisor
+
+# Reiniciar o Supervisor
+sudo systemctl restart supervisor
+
+# Habilitar para iniciar automaticamente no boot
+sudo systemctl enable supervisor
+
+# Desabilitar inicialização automática
+sudo systemctl disable supervisor
+
+⚙️ 2. Controle dos programas (workers)
+# Ver todos os processos monitorados
+sudo supervisorctl status
+
+# Iniciar todos os programas
+sudo supervisorctl start all
+
+# Parar todos
+sudo supervisorctl stop all
+
+# Reiniciar todos
+sudo supervisorctl restart all
+
+# Iniciar apenas um programa específico
+sudo supervisorctl start Laravel-worker-new:Laravel-worker-new_00
+
+# Parar um específico
+sudo supervisorctl stop Laravel-worker-new:Laravel-worker-new_00
+
+# Reiniciar um específico
+sudo supervisorctl restart Laravel-worker-new:Laravel-worker-new_00
+
+🔁 3. Atualizações e reloads de configuração
+# Recarregar configurações (caso crie ou altere .conf)
+sudo supervisorctl reread
+
+# Aplicar alterações (sem reiniciar os processos)
+sudo supervisorctl update
+
+# Recarregar completamente o Supervisor (reinicia todos)
+sudo supervisorctl reload
+
+📄 4. Logs
+# Ver log geral do Supervisor
+sudo tail -f /var/log/supervisor/supervisord.log
+
+# Ver logs de um worker específico
+sudo tail -f /var/log/supervisor/Laravel-worker-new_00-stderr---supervisor-*.log
+sudo tail -f /var/log/supervisor/cobraplus-campaign-worker-stderr---supervisor-*.log
